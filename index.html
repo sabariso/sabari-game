@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Sabari Game</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="top-bar" aria-label="Game status">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Sabari Game</span>
+      </div>
+
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <strong id="score">0000</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Lives</span>
+          <strong id="lives" aria-label="3 lives">♥♥♥</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Time</span>
+          <strong id="timer">00:00</strong>
+        </div>
+      </div>
+
+      <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
+    </header>
+
+    <section class="game-stage" aria-label="Game">
+      <canvas id="gameCanvas" width="960" height="540">
+        Your browser does not support HTML5 canvas.
+      </canvas>
+
+      <div id="startScreen" class="overlay">
+        <div class="panel">
+          <p class="eyebrow">HTML5 Adventure</p>
+          <h1>Sabari Game</h1>
+          <p>Get ready to play.</p>
+          <button id="startButton" class="primary-button" type="button">Start Game</button>
+        </div>
+      </div>
+
+      <div id="pauseScreen" class="overlay is-hidden">
+        <div class="panel compact">
+          <p class="eyebrow">Game paused</p>
+          <h2>Take a break</h2>
+          <button id="resumeButton" class="primary-button" type="button">Resume</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls" aria-label="Controls">
+      <span><kbd>←</kbd><kbd>→</kbd> Move</span>
+      <span><kbd>Space</kbd> Action</span>
+      <span><kbd>P</kbd> Pause</span>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #090d18;
+  color: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(67, 56, 202, 0.28), transparent 38rem),
+    #090d18;
+}
+
+.game-shell {
+  width: min(1120px, calc(100vw - 32px));
+  padding: 16px 0 12px;
+}
+
+.top-bar,
+.controls {
+  display: flex;
+  align-items: center;
+}
+
+.top-bar {
+  min-height: 64px;
+  gap: 20px;
+  padding: 8px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: rgba(15, 23, 42, 0.94);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 165px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+}
+
+.hud {
+  display: flex;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 48px);
+  flex: 1;
+}
+
+.hud-item {
+  display: grid;
+  gap: 2px;
+  min-width: 70px;
+  text-align: center;
+}
+
+.hud-label {
+  color: #94a3b8;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hud-item strong {
+  font-variant-numeric: tabular-nums;
+}
+
+#lives {
+  color: #fb7185;
+  letter-spacing: 0.08em;
+}
+
+.icon-button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: #1e293b;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  border-color: #818cf8;
+  background: #334155;
+}
+
+.game-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #020617;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(#172554 0 58%, #312e81 58% 100%);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.overlay.is-hidden {
+  display: none;
+}
+
+.panel {
+  width: min(430px, 90%);
+  padding: 38px;
+  border: 1px solid rgba(165, 180, 252, 0.32);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.96);
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.panel.compact {
+  width: min(350px, 90%);
+  padding: 28px;
+}
+
+.panel h1,
+.panel h2,
+.panel p {
+  margin-top: 0;
+}
+
+.panel h1 {
+  margin-bottom: 8px;
+  font-size: clamp(2.2rem, 7vw, 4.2rem);
+  line-height: 0.95;
+}
+
+.panel h2 {
+  margin-bottom: 24px;
+}
+
+.panel > p:not(.eyebrow) {
+  color: #cbd5e1;
+}
+
+.eyebrow {
+  margin-bottom: 12px;
+  color: #a5b4fc;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.primary-button {
+  min-width: 180px;
+  margin-top: 10px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 12px 30px rgba(99, 102, 241, 0.35);
+}
+
+.primary-button:hover,
+.primary-button:focus-visible {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.controls {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  min-height: 48px;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+kbd {
+  display: inline-grid;
+  min-width: 28px;
+  height: 26px;
+  margin: 0 3px;
+  place-items: center;
+  border: 1px solid #475569;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 700px) {
+  .game-shell {
+    width: 100%;
+  }
+
+  .top-bar {
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .brand span:last-child {
+    display: none;
+  }
+
+  .hud {
+    gap: 8px;
+  }
+
+  .hud-item {
+    min-width: 58px;
+  }
+
+  .game-stage {
+    border-right: 0;
+    border-left: 0;
+  }
+
+  .panel {
+    padding: 24px 18px;
+  }
+}
