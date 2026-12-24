@@ -9,6 +9,13 @@
   const level2Button = document.getElementById("level2Button");
   const emergencyButton = document.getElementById("emergencyButton");
   const timer = document.getElementById("timer");
+  const levelIndicator = document.getElementById("levelIndicator");
+  const tempoMeter = document.getElementById("tempoMeter");
+  const tempoFill = document.getElementById("tempoFill");
+  const scoreDisplay = document.getElementById("score");
+  const emergencyWarning = document.getElementById("emergencyWarning");
+  const progressLabel = document.getElementById("progressLabel");
+  const progressFill = document.getElementById("progressFill");
   const levelGuideText = document.getElementById("levelGuideText");
   const tutorialChallenge = document.getElementById("tutorialChallenge");
   const tempoChallengeTitle = document.getElementById("tempoChallengeTitle");
@@ -306,6 +313,18 @@
     dots.forEach((dot, index) => {
       dot.classList.toggle("is-current", index === metronome.beatsInSegment);
     });
+  }
+
+  function updateHud() {
+    levelIndicator.textContent = emergencyMode ? `L${currentLevel}E` : `L${currentLevel}`;
+    tempoMeter.textContent = `${Math.round(metronome.bpm)} BPM`;
+    tempoFill.style.width = `${Math.min(100, Math.max(8, metronome.bpm / 1.68))}%`;
+    emergencyWarning.classList.toggle("is-hidden", !emergencyMode);
+
+    const progress = Math.max(0, Math.min(100, (player.x / canvas.width) * 100));
+    progressFill.style.width = `${progress}%`;
+    progressLabel.textContent = `Progress ${Math.round(progress)}%`;
+    scoreDisplay.textContent = String(Math.floor(progress * 10)).padStart(4, "0");
   }
 
   const keys = new Set();
@@ -927,6 +946,7 @@
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
     tutorialChallenge.classList.remove("is-hidden");
+    updateHud();
     document.querySelector(".level-guide-label").textContent = emergency ? `Level ${level} · Emergency` : `Level ${level}`;
     levelGuideText.textContent = level === 2
       ? emergency
@@ -959,6 +979,7 @@
       updatePlayerPhysics(deltaSeconds, now);
       updateLevelGuide();
       updateTempoChallenge();
+      updateHud();
     }
     drawEnvironment();
     drawPlatforms();

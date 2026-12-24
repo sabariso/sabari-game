@@ -28,10 +28,26 @@
           <span class="hud-label">Time</span>
           <strong id="timer">00:00</strong>
         </div>
+        <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <strong id="levelIndicator">L1</strong>
+        </div>
+        <div class="hud-item tempo-hud">
+          <span class="hud-label">Tempo</span>
+          <strong id="tempoMeter">96 BPM</strong>
+          <div class="tempo-track" aria-hidden="true"><span id="tempoFill"></span></div>
+        </div>
       </div>
 
       <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game">Ⅱ</button>
     </header>
+    <div id="emergencyWarning" class="emergency-warning is-hidden" role="alert">
+      Emergency mode · fast tempo · unstable floor
+    </div>
+    <div class="stage-progress" aria-label="Level progress">
+      <span id="progressLabel">Progress</span>
+      <div class="progress-track"><span id="progressFill"></span></div>
+    </div>
 
     <section class="game-stage" aria-label="Game">
       <canvas id="gameCanvas" width="960" height="540">

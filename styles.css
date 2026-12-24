@@ -122,6 +122,73 @@ body::before {
   text-shadow: 0 2px 8px rgba(231, 184, 75, 0.4);
 }
 
+.tempo-hud {
+  min-width: 92px;
+}
+
+.tempo-track,
+.progress-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tempo-track span,
+.progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #e7b84b;
+  box-shadow: 0 0 8px rgba(231, 184, 75, 0.72);
+  transition: width 120ms linear;
+}
+
+.emergency-warning {
+  padding: 7px 12px;
+  border: 2px solid #ff9aa6;
+  border-top: 0;
+  background: rgba(127, 29, 53, 0.94);
+  color: #fff3bd;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  animation: emergency-pulse 850ms ease-in-out infinite alternate;
+}
+
+.emergency-warning.is-hidden {
+  display: none;
+}
+
+.stage-progress {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 2px solid var(--gold);
+  border-top: 0;
+  background: rgba(9, 5, 26, 0.92);
+  color: #d9cda9;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.progress-track {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@keyframes emergency-pulse {
+  from { filter: brightness(0.82); }
+  to { filter: brightness(1.18); }
+}
+
 #lives {
   color: #ff7a91;
   letter-spacing: 0.1em;
@@ -276,6 +343,7 @@ body::before {
 
 .level-select {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   margin-top: 12px;
