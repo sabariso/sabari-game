@@ -203,6 +203,77 @@ body::before {
   text-transform: uppercase;
 }
 
+.tutorial-challenge {
+  position: absolute;
+  z-index: 4;
+  top: 18px;
+  right: 18px;
+  width: min(230px, 34%);
+  padding: 10px 12px;
+  border: 2px solid var(--gold);
+  background: rgba(9, 5, 26, 0.88);
+  color: #fff3bd;
+  font-family: "Trebuchet MS", sans-serif;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
+  transition: opacity 180ms ease;
+}
+
+.tutorial-challenge.is-hidden {
+  display: none;
+}
+
+.tutorial-kicker {
+  display: block;
+  color: var(--gold);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tutorial-challenge strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.84rem;
+}
+
+.tutorial-challenge p {
+  margin: 4px 0 8px;
+  color: #eadfc8;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+
+.beat-dots {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.beat-dot {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 243, 189, 0.22);
+  transition: background 80ms linear, box-shadow 80ms linear;
+}
+
+.beat-dot.is-current {
+  background: #fff1aa;
+  box-shadow: 0 0 8px #e7b84b;
+}
+
+.tutorial-instructions {
+  margin: 14px 0 4px;
+  text-align: left;
+}
+
+.tutorial-instructions p {
+  margin: 5px 0;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 0.82rem;
+  font-style: normal;
+}
+
 canvas {
   display: block;
   width: 100%;

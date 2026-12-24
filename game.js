@@ -8,6 +8,10 @@
   const resumeButton = document.getElementById("resumeButton");
   const timer = document.getElementById("timer");
   const levelGuideText = document.getElementById("levelGuideText");
+  const tutorialChallenge = document.getElementById("tutorialChallenge");
+  const tempoChallengeTitle = document.getElementById("tempoChallengeTitle");
+  const tempoChallengeText = document.getElementById("tempoChallengeText");
+  const beatDots = document.getElementById("beatDots");
 
   let running = false;
   let paused = false;
@@ -251,6 +255,41 @@
     levelGuideText.textContent = guidance;
   }
 
+  function updateTempoChallenge() {
+    if (!running) return;
+
+    const challenges = [
+      {
+        title: "Find the beat",
+        text: "At the steady tempo, wait for the gold pulse, then jump."
+      },
+      {
+        title: "Relax into Adagio",
+        text: "The platforms are slower now. Move one beat at a time."
+      },
+      {
+        title: "Watch the faster pulse",
+        text: "The tempo is brisk: keep moving, but jump only on the gold flash."
+      },
+      {
+        title: "Steady the pace",
+        text: "Count four slow beats, then try one controlled jump."
+      },
+      {
+        title: "Final rhythm check",
+        text: "Follow the pulse and use short, timed movements."
+      }
+    ];
+    const challenge = challenges[metronome.tempoIndex] ?? challenges[0];
+    tempoChallengeTitle.textContent = challenge.title;
+    tempoChallengeText.textContent = challenge.text;
+
+    const dots = beatDots.querySelectorAll(".beat-dot");
+    dots.forEach((dot, index) => {
+      dot.classList.toggle("is-current", index === metronome.beatsInSegment);
+    });
+  }
+
   const keys = new Set();
   const player = {
     x: canvas.width / 2,
@@ -298,6 +337,9 @@
   ];
   let draggedShard = null;
   let previousFrameTime = performance.now();
+  beatDots.innerHTML = Array.from({ length: 8 }, (_, index) =>
+    `<span class="beat-dot" data-beat="${index}" aria-hidden="true"></span>`
+  ).join("");
   const metronome = {
     bpm: 96,
     targetBpm: 96,
@@ -771,11 +813,13 @@
     if (paused) {
       pausedAt = performance.now();
       pauseScreen.classList.remove("is-hidden");
+      tutorialChallenge.classList.add("is-hidden");
       pauseButton.textContent = "▶";
       pauseButton.setAttribute("aria-label", "Resume game");
     } else {
       elapsedBeforePause += performance.now() - pausedAt;
       pauseScreen.classList.add("is-hidden");
+      tutorialChallenge.classList.remove("is-hidden");
       pauseButton.textContent = "Ⅱ";
       pauseButton.setAttribute("aria-label", "Pause game");
     }
@@ -809,6 +853,7 @@
     previousFrameTime = performance.now();
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
+    tutorialChallenge.classList.remove("is-hidden");
   }
 
   function gameLoop(now) {
@@ -834,6 +879,7 @@
 
       updatePlayerPhysics(deltaSeconds, now);
       updateLevelGuide();
+      updateTempoChallenge();
     }
     drawEnvironment();
     drawPlatforms();

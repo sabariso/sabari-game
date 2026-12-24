@@ -41,12 +41,23 @@
         <span class="level-guide-label">Level 1</span>
         <span id="levelGuideText">Use the arrow keys to move along the cloister.</span>
       </div>
+      <aside id="tutorialChallenge" class="tutorial-challenge is-hidden" aria-live="polite">
+        <span class="tutorial-kicker">Beginner metronome</span>
+        <strong id="tempoChallengeTitle">Find the beat</strong>
+        <p id="tempoChallengeText">Watch for the gold pulse, then press Up or Space.</p>
+        <div id="beatDots" class="beat-dots" aria-label="Eight-beat guide"></div>
+      </aside>
 
       <div id="startScreen" class="overlay">
         <div class="panel">
           <p class="eyebrow">Level 1 · The Quiet Cloister</p>
           <h1>Sabari Game</h1>
-          <p>Follow the gold floor marks, cross the low platforms, and reach the eastern window.</p>
+          <div class="tutorial-instructions">
+            <p><b>1. Move:</b> use ← / → or A / D.</p>
+            <p><b>2. Jump:</b> press ↑, W, or Space.</p>
+            <p><b>3. Time it:</b> jump on a gold metronome pulse.</p>
+            <p><b>4. Cross:</b> follow gold marks to the eastern window.</p>
+          </div>
           <button id="startButton" class="primary-button" type="button">Begin Level 1</button>
         </div>
       </div>
@@ -76,8 +87,9 @@
     </section>
 
     <footer class="controls" aria-label="Controls">
-      <span><kbd>←</kbd><kbd>→</kbd> Move</span>
-      <span><kbd>Space</kbd> Action</span>
+      <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>↑</kbd><kbd>W</kbd><kbd>Space</kbd> Jump</span>
+      <span><kbd>Gold pulse</kbd> Time jumps</span>
       <span><kbd>P</kbd> Pause</span>
     </footer>
   </main>
