@@ -192,6 +192,111 @@
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  const keys = new Set();
+  const player = {
+    x: canvas.width / 2,
+    y: 472,
+    width: 56,
+    height: 92,
+    speed: 230,
+    direction: 1,
+    moving: false,
+    acting: false,
+    actionTime: 0
+  };
+  let previousFrameTime = performance.now();
+
+  function drawPlayer(now) {
+    const walkPhase = player.moving ? Math.sin(now / 85) : 0;
+    const bob = player.moving ? Math.abs(walkPhase) * 3 : Math.sin(now / 500) * 1.5;
+    const legSwing = player.moving ? walkPhase * 8 : 0;
+
+    context.save();
+    context.translate(player.x, player.y - bob);
+    context.scale(player.direction, 1);
+
+    context.fillStyle = "rgba(0, 0, 0, 0.42)";
+    context.beginPath();
+    context.ellipse(0, 4, 30, 8, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.strokeStyle = "#09051a";
+    context.lineWidth = 8;
+    context.lineCap = "round";
+
+    context.beginPath();
+    context.moveTo(-9, -18);
+    context.lineTo(-10 - legSwing * 0.5, 0);
+    context.moveTo(9, -18);
+    context.lineTo(10 + legSwing * 0.5, 0);
+    context.stroke();
+
+    context.fillStyle = "#09051a";
+    context.beginPath();
+    context.ellipse(-10 - legSwing * 0.5, 2, 11, 5, -0.12, 0, Math.PI * 2);
+    context.ellipse(10 + legSwing * 0.5, 2, 11, 5, 0.12, 0, Math.PI * 2);
+    context.fill();
+
+    context.beginPath();
+    context.moveTo(-22, -70);
+    context.quadraticCurveTo(0, -88, 22, -70);
+    context.lineTo(16, -20);
+    context.quadraticCurveTo(0, -12, -16, -20);
+    context.closePath();
+    context.fillStyle = "#315ea8";
+    context.fill();
+    setLeadStyle(5);
+    context.stroke();
+
+    context.fillStyle = "#217c67";
+    context.beginPath();
+    context.moveTo(-13, -64);
+    context.lineTo(13, -64);
+    context.lineTo(8, -24);
+    context.lineTo(-8, -24);
+    context.closePath();
+    context.fill();
+    setLeadStyle(2);
+    context.stroke();
+
+    context.strokeStyle = "#09051a";
+    context.lineWidth = 7;
+    context.beginPath();
+    context.moveTo(-17, -61);
+    context.lineTo(-28 - (player.acting ? 8 : 0), -38);
+    context.moveTo(17, -61);
+    context.lineTo(28 + (player.acting ? 8 : 0), -38);
+    context.stroke();
+
+    context.fillStyle = "#e4b98f";
+    context.beginPath();
+    context.arc(-28 - (player.acting ? 8 : 0), -35, 5, 0, Math.PI * 2);
+    context.arc(28 + (player.acting ? 8 : 0), -35, 5, 0, Math.PI * 2);
+    context.fill();
+
+    context.beginPath();
+    context.arc(0, -92, 19, 0, Math.PI * 2);
+    context.fillStyle = "#e4b98f";
+    context.fill();
+    setLeadStyle(4);
+    context.stroke();
+
+    context.beginPath();
+    context.arc(0, -99, 20, Math.PI, Math.PI * 2);
+    context.fillStyle = "#6540a3";
+    context.fill();
+    setLeadStyle(3);
+    context.stroke();
+
+    context.fillStyle = "#09051a";
+    context.beginPath();
+    context.arc(-6, -93, 2, 0, Math.PI * 2);
+    context.arc(6, -93, 2, 0, Math.PI * 2);
+    context.fill();
+
+    context.restore();
+  }
+
   function setPaused(nextPaused) {
     if (!running) return;
 
@@ -214,15 +319,35 @@
     paused = false;
     startedAt = performance.now();
     elapsedBeforePause = 0;
+    previousFrameTime = performance.now();
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
   }
 
   function gameLoop(now) {
+    const deltaSeconds = Math.min((now - previousFrameTime) / 1000, 0.05);
+    previousFrameTime = now;
+
     if (running && !paused) {
       timer.textContent = formatTime(now - startedAt - elapsedBeforePause);
+
+      const left = keys.has("ArrowLeft") || keys.has("KeyA");
+      const right = keys.has("ArrowRight") || keys.has("KeyD");
+      const movement = (right ? 1 : 0) - (left ? 1 : 0);
+      player.moving = movement !== 0;
+
+      if (movement !== 0) {
+        player.direction = movement;
+        player.x += movement * player.speed * deltaSeconds;
+        player.x = Math.max(player.width / 2 + 18, Math.min(canvas.width - player.width / 2 - 18, player.x));
+      }
+
+      if (player.acting && now >= player.actionTime) {
+        player.acting = false;
+      }
     }
     drawEnvironment();
+    drawPlayer(now);
     requestAnimationFrame(gameLoop);
   }
 
@@ -231,12 +356,31 @@
   resumeButton.addEventListener("click", () => setPaused(false));
 
   document.addEventListener("keydown", (event) => {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) {
+      event.preventDefault();
+    }
+
+    keys.add(event.code);
+    if ((event.code === "Space" || event.code === "Enter") && running && !paused && !event.repeat) {
+      player.acting = true;
+      player.actionTime = performance.now() + 260;
+    }
+
     if (event.key.toLowerCase() === "p" || event.key === "Escape") {
       event.preventDefault();
-      setPaused(!paused);
+      if (!event.repeat) setPaused(!paused);
     }
   });
 
+  document.addEventListener("keyup", (event) => {
+    keys.delete(event.code);
+  });
+
+  window.addEventListener("blur", () => {
+    keys.clear();
+  });
+
   drawEnvironment();
+  drawPlayer(performance.now());
   requestAnimationFrame(gameLoop);
 })();
