@@ -177,6 +177,39 @@
     }
   }
 
+  function drawFloorTiles() {
+    const activeTime = running
+      ? (paused ? pausedAt : performance.now()) - startedAt - elapsedBeforePause
+      : 0;
+
+    for (const tile of floorTiles) {
+      if (tile.crumbled) continue;
+
+      const warnedFor = tile.steppedAt !== null ? activeTime - tile.steppedAt : 0;
+      const warning = tile.steppedAt !== null ? Math.min(1, Math.max(0, warnedFor / 2000)) : 0;
+      context.save();
+      context.fillStyle = warning > 0.72 ? "#70404a" : "#29213d";
+      context.strokeStyle = "#d2a948";
+      context.lineWidth = 3;
+      context.fillRect(tile.x + 2, tile.y, tile.width - 4, 18);
+      context.strokeRect(tile.x + 2, tile.y, tile.width - 4, 18);
+
+      if (warning > 0) {
+        context.strokeStyle = `rgba(255, 110, 127, ${0.35 + warning * 0.65})`;
+        context.lineWidth = 2;
+        const crackOffset = tile.width * warning;
+        context.beginPath();
+        context.moveTo(tile.x + crackOffset * 0.35, tile.y);
+        context.lineTo(tile.x + crackOffset * 0.48, tile.y + 7);
+        context.lineTo(tile.x + crackOffset * 0.42, tile.y + 18);
+        context.moveTo(tile.x + crackOffset * 0.48, tile.y + 7);
+        context.lineTo(tile.x + crackOffset * 0.62, tile.y + 12);
+        context.stroke();
+      }
+      context.restore();
+    }
+  }
+
   function drawEnvironment() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     drawCathedralWall();
@@ -184,6 +217,7 @@
     drawLancet(170, 266, 86, 124, "#315ea8");
     drawLancet(790, 266, 86, 124, "#9e1b32");
     drawFloor();
+    drawFloorTiles();
 
     const light = context.createRadialGradient(canvas.width / 2, 220, 20, canvas.width / 2, 220, 340);
     light.addColorStop(0, "rgba(255, 244, 194, 0.16)");
@@ -215,6 +249,17 @@
     { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, network: 0, movement: { axis: "x", distance: 55, cadence: 1, phase: 2.1 } },
     { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, network: 2, movement: null }
   ];
+
+  const floorY = 472;
+  const floorTileWidth = 120;
+  const floorTiles = Array.from({ length: Math.ceil(canvas.width / floorTileWidth) }, (_, index) => ({
+    x: index * floorTileWidth,
+    y: floorY,
+    width: floorTileWidth,
+    height: canvas.height - floorY,
+    steppedAt: null,
+    crumbled: false
+  }));
 
   const symmetryAxes = {
     vertical: { id: "vertical", x: canvas.width / 2, label: "Vertical axis" },
@@ -537,6 +582,45 @@
     }
   }
 
+  function activeGameTime(now) {
+    return now - startedAt - elapsedBeforePause;
+  }
+
+  function floorTileAtPlayer() {
+    const playerLeft = player.x - player.width / 2;
+    const playerRight = player.x + player.width / 2;
+    return floorTiles.find((tile) =>
+      !tile.crumbled &&
+      playerRight > tile.x &&
+      playerLeft < tile.x + tile.width
+    );
+  }
+
+  function updateFloorTiles(now) {
+    const elapsed = activeGameTime(now);
+    for (const tile of floorTiles) {
+      if (!tile.crumbled && tile.steppedAt !== null && elapsed - tile.steppedAt >= 2000) {
+        tile.crumbled = true;
+      }
+    }
+  }
+
+  function resolveFloorCollision(previousY, now) {
+    if (player.y < floorY && previousY < floorY) return;
+
+    const tile = floorTileAtPlayer();
+    if (tile && player.velocityY >= 0 && previousY <= floorY + 2 && player.y >= floorY) {
+      player.y = floorY;
+      player.velocityY = 0;
+      player.grounded = true;
+      player.standingPlatform = null;
+
+      if (tile.steppedAt === null) {
+        tile.steppedAt = activeGameTime(now);
+      }
+    }
+  }
+
   function updatePlayerPhysics(deltaSeconds, now) {
     const previousY = player.y;
     const previousX = player.x;
@@ -556,14 +640,8 @@
     player.y += player.velocityY * deltaSeconds;
     player.grounded = false;
 
-    if (player.y >= 472) {
-      player.y = 472;
-      player.velocityY = 0;
-      player.grounded = true;
-      player.standingPlatform = null;
-    }
-
     resolvePlatformCollisions(previousY, previousX);
+    resolveFloorCollision(previousY, now);
 
     if (player.acting && now >= player.actionTime) {
       player.acting = false;
@@ -693,7 +771,16 @@
     metronome.tempoAtBeat = 0;
     metronome.tempoLabel = "Steady";
     metronome.beatDuration = 60000 / metronome.bpm;
+    player.x = canvas.width / 2;
+    player.y = floorY;
+    player.velocityY = 0;
+    player.grounded = true;
+    player.standingPlatform = null;
     elapsedBeforePause = 0;
+    for (const tile of floorTiles) {
+      tile.steppedAt = null;
+      tile.crumbled = false;
+    }
     previousFrameTime = performance.now();
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
@@ -706,6 +793,7 @@
     if (running && !paused) {
       updateMetronome(deltaSeconds);
       updatePlatforms();
+      updateFloorTiles(now);
       timer.textContent = formatTime(now - startedAt - elapsedBeforePause);
 
       const left = keys.has("ArrowLeft") || keys.has("KeyA");
