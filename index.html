@@ -89,6 +89,30 @@
           <button id="resumeButton" class="primary-button" type="button">Resume</button>
         </div>
       </div>
+
+      <div id="victoryScreen" class="overlay result-screen is-hidden">
+        <div class="panel result-panel">
+          <p class="eyebrow">Level complete</p>
+          <h2 id="victoryTitle">Sanctuary reached</h2>
+          <p id="victoryMessage">The symmetry network is stable.</p>
+          <div class="result-actions">
+            <button id="restartVictoryButton" class="primary-button" type="button">Play Again</button>
+            <button id="levelsVictoryButton" class="primary-button level-two-button" type="button">Choose Level</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="failureScreen" class="overlay result-screen is-hidden">
+        <div class="panel result-panel failure-panel">
+          <p class="eyebrow">Challenge failed</p>
+          <h2>The floor gave way</h2>
+          <p id="failureMessage">Reset the route and try the timing again.</p>
+          <div class="result-actions">
+            <button id="restartFailureButton" class="primary-button" type="button">Restart Level</button>
+            <button id="levelsFailureButton" class="primary-button level-two-button" type="button">Choose Level</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="shard-controls" aria-label="Symmetry shard sliders">

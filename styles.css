@@ -373,6 +373,33 @@ body::before {
   box-shadow: 0 0 18px rgba(255, 110, 127, 0.35);
 }
 
+.result-screen {
+  z-index: 5;
+}
+
+.result-panel {
+  width: min(460px, 92%);
+}
+
+.failure-panel {
+  border-color: #ff7a91;
+  background:
+    linear-gradient(135deg, rgba(158, 27, 50, 0.5), transparent 42%),
+    rgba(27, 21, 48, 0.97);
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.result-actions .primary-button {
+  min-width: 150px;
+  margin-top: 8px;
+}
+
 .game-stage.emergency-active canvas {
   animation: emergency-stage-pulse 850ms ease-in-out infinite alternate;
 }

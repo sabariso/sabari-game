@@ -6,6 +6,14 @@
   const startButton = document.getElementById("startButton");
   const pauseButton = document.getElementById("pauseButton");
   const resumeButton = document.getElementById("resumeButton");
+  const victoryScreen = document.getElementById("victoryScreen");
+  const failureScreen = document.getElementById("failureScreen");
+  const victoryTitle = document.getElementById("victoryTitle");
+  const victoryMessage = document.getElementById("victoryMessage");
+  const restartVictoryButton = document.getElementById("restartVictoryButton");
+  const restartFailureButton = document.getElementById("restartFailureButton");
+  const levelsVictoryButton = document.getElementById("levelsVictoryButton");
+  const levelsFailureButton = document.getElementById("levelsFailureButton");
   const level2Button = document.getElementById("level2Button");
   const emergencyButton = document.getElementById("emergencyButton");
   const timer = document.getElementById("timer");
@@ -457,6 +465,7 @@
   let draggedShard = null;
   let previousFrameTime = performance.now();
   let emergencyMode = false;
+  let lastLevel = 1;
   beatDots.innerHTML = Array.from({ length: 8 }, (_, index) =>
     `<span class="beat-dot" data-beat="${index}" aria-hidden="true"></span>`
   ).join("");
@@ -989,7 +998,10 @@
     running = true;
     paused = false;
     currentLevel = level;
+    lastLevel = level;
     emergencyMode = emergency;
+    victoryScreen.classList.add("is-hidden");
+    failureScreen.classList.add("is-hidden");
     document.querySelector(".game-stage").classList.toggle("emergency-active", emergency);
     platforms = (level === 2 ? level2Platforms : level1Platforms).map((platform) => ({ ...platform }));
     startedAt = performance.now();
@@ -1039,6 +1051,45 @@
       : "Use the arrow keys to move along the cloister.";
   }
 
+  function showVictory() {
+    if (!running) return;
+    running = false;
+    victoryTitle.textContent = emergencyMode ? "Emergency route stabilized" : `Level ${currentLevel} complete`;
+    victoryMessage.textContent = emergencyMode
+      ? "You survived the fast tempo and unstable floor."
+      : "The symmetry network is stable and the route is open.";
+    victoryScreen.classList.remove("is-hidden");
+  }
+
+  function showFailure(reason = "Reset the route and try the timing again.") {
+    if (!running) return;
+    running = false;
+    document.getElementById("failureMessage").textContent = reason;
+    failureScreen.classList.remove("is-hidden");
+  }
+
+  function showLevelSelect() {
+    victoryScreen.classList.add("is-hidden");
+    failureScreen.classList.add("is-hidden");
+    running = false;
+    emergencyMode = false;
+    document.querySelector(".game-stage").classList.remove("emergency-active");
+    tutorialChallenge.classList.add("is-hidden");
+    updateHud();
+    startScreen.classList.remove("is-hidden");
+  }
+
+  function checkLevelEnd(now) {
+    if (!running || paused) return;
+    if (player.x >= 895) {
+      showVictory();
+      return;
+    }
+    if (player.y > canvas.height + 40) {
+      showFailure("You fell beyond the stage. Reset and watch the floor tiles.");
+    }
+  }
+
   function gameLoop(now) {
     const deltaSeconds = Math.min((now - previousFrameTime) / 1000, 0.05);
     previousFrameTime = now;
@@ -1064,6 +1115,7 @@
       updateLevelGuide();
       updateTempoChallenge();
       updateHud();
+      checkLevelEnd(now);
     }
     drawEnvironment();
     drawPlatforms();
@@ -1078,6 +1130,10 @@
   startButton.addEventListener("click", () => startGame(1));
   level2Button.addEventListener("click", () => startGame(2));
   emergencyButton.addEventListener("click", () => startGame(2, true));
+  restartVictoryButton.addEventListener("click", () => startGame(lastLevel, emergencyMode));
+  restartFailureButton.addEventListener("click", () => startGame(lastLevel, emergencyMode));
+  levelsVictoryButton.addEventListener("click", showLevelSelect);
+  levelsFailureButton.addEventListener("click", showLevelSelect);
   pauseButton.addEventListener("click", () => setPaused(!paused));
   resumeButton.addEventListener("click", () => setPaused(false));
 
