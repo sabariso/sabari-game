@@ -210,9 +210,9 @@
 
   const platforms = [
     { x: 95, y: 398, width: 190, height: 18, color: "#315ea8", baseX: 95, baseY: 398, network: 2, movement: null },
-    { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, network: 0, movement: { axis: "x", distance: 90, speed: 0.0012, phase: 0.2 } },
-    { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, network: 1, movement: { axis: "y", distance: 48, speed: 0.001, phase: 1.4 } },
-    { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, network: 0, movement: { axis: "x", distance: 55, speed: 0.0015, phase: 2.1 } },
+    { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, network: 0, movement: { axis: "x", distance: 90, cadence: 1, phase: 0.2 } },
+    { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, network: 1, movement: { axis: "y", distance: 48, cadence: 2, phase: 1.4 } },
+    { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, network: 0, movement: { axis: "x", distance: 55, cadence: 1, phase: 2.1 } },
     { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, network: 2, movement: null }
   ];
 
@@ -223,8 +223,22 @@
   ];
   let draggedShard = null;
   let previousFrameTime = performance.now();
+  const metronome = {
+    bpm: 96,
+    elapsed: 0,
+    beat: 0,
+    phase: 0,
+    beatDuration: 60000 / 96
+  };
 
-  function updatePlatforms(now) {
+  function updateMetronome(deltaSeconds) {
+    metronome.elapsed += deltaSeconds * 1000;
+    const nextBeat = Math.floor(metronome.elapsed / metronome.beatDuration);
+    metronome.beat = nextBeat;
+    metronome.phase = (metronome.elapsed % metronome.beatDuration) / metronome.beatDuration;
+  }
+
+  function updatePlatforms() {
     for (const platform of platforms) {
       platform.previousX = platform.x;
       platform.previousY = platform.y;
@@ -232,8 +246,9 @@
 
       const networkShard = symmetryShards.find((shard) => shard.network === platform.network);
       const networkActive = networkShard?.active !== false;
+      const synchronizedPhase = metronome.phase * Math.PI * 2 * platform.movement.cadence + platform.movement.phase;
       const offset = networkActive
-        ? Math.sin(now * platform.movement.speed + platform.movement.phase) * platform.movement.distance
+        ? Math.sin(synchronizedPhase) * platform.movement.distance
         : 0;
       if (platform.movement.axis === "x") {
         platform.x = platform.baseX + offset;
@@ -241,6 +256,44 @@
         platform.y = platform.baseY + offset;
       }
     }
+  }
+
+  function drawMetronome() {
+    const cx = 885;
+    const cy = 58;
+    const pulse = metronome.phase < 0.12 ? 1 + (0.12 - metronome.phase) * 1.8 : 1;
+
+    context.save();
+    context.translate(cx, cy);
+    context.rotate(Math.sin(metronome.phase * Math.PI * 2) * 0.42);
+    context.fillStyle = "#09051a";
+    context.strokeStyle = "#d2a948";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(0, 34);
+    context.lineTo(-18, -28);
+    context.lineTo(18, -28);
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.beginPath();
+    context.arc(0, -8, 7 * pulse, 0, Math.PI * 2);
+    context.fillStyle = "#fff1aa";
+    context.fill();
+
+    context.beginPath();
+    context.moveTo(0, -8);
+    context.lineTo(0, 30);
+    context.strokeStyle = "#09051a";
+    context.lineWidth = 5;
+    context.stroke();
+    context.restore();
+
+    context.fillStyle = "#fff3bd";
+    context.font = "700 12px Trebuchet MS";
+    context.textAlign = "center";
+    context.fillText(`${metronome.bpm} BPM`, cx, cy + 52);
   }
 
   function drawShardNetwork() {
@@ -493,6 +546,9 @@
     running = true;
     paused = false;
     startedAt = performance.now();
+    metronome.elapsed = 0;
+    metronome.beat = 0;
+    metronome.phase = 0;
     elapsedBeforePause = 0;
     previousFrameTime = performance.now();
     startScreen.classList.add("is-hidden");
@@ -504,7 +560,8 @@
     previousFrameTime = now;
 
     if (running && !paused) {
-      updatePlatforms(now);
+      updateMetronome(deltaSeconds);
+      updatePlatforms();
       timer.textContent = formatTime(now - startedAt - elapsedBeforePause);
 
       const left = keys.has("ArrowLeft") || keys.has("KeyA");
@@ -523,6 +580,7 @@
     drawEnvironment();
     drawPlatforms();
     drawShardNetwork();
+    drawMetronome();
     drawPlayer(now);
     requestAnimationFrame(gameLoop);
   }
