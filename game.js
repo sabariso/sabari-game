@@ -7,6 +7,7 @@
   const pauseButton = document.getElementById("pauseButton");
   const resumeButton = document.getElementById("resumeButton");
   const timer = document.getElementById("timer");
+  const levelGuideText = document.getElementById("levelGuideText");
 
   let running = false;
   let paused = false;
@@ -213,7 +214,15 @@
   function drawEnvironment() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     drawCathedralWall();
+    context.save();
+    context.globalAlpha = 0.48;
+    drawRoseWindow(92, 198, 42);
+    drawRoseWindow(868, 198, 42);
+    context.restore();
+    context.save();
+    context.globalAlpha = 0.76;
     drawRoseWindow(canvas.width / 2, 205, 112);
+    context.restore();
     drawLancet(170, 266, 86, 124, "#315ea8");
     drawLancet(790, 266, 86, 124, "#9e1b32");
     drawFloor();
@@ -224,6 +233,22 @@
     light.addColorStop(1, "rgba(255, 244, 194, 0)");
     context.fillStyle = light;
     context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function updateLevelGuide() {
+    if (!running || paused) return;
+
+    let guidance = "Use the arrow keys to move along the cloister.";
+    if (player.x > 760) {
+      guidance = "Goal reached: continue toward the eastern window.";
+    } else if (player.x > 560) {
+      guidance = "Jump onto the ruby and violet ledges. Follow the gold marks.";
+    } else if (player.x > 300) {
+      guidance = "Press Space or Up to jump onto the next platform.";
+    } else if (player.x > 170) {
+      guidance = "Good. Keep moving right and use a jump when a gap appears.";
+    }
+    levelGuideText.textContent = guidance;
   }
 
   const keys = new Set();
@@ -808,6 +833,7 @@
       }
 
       updatePlayerPhysics(deltaSeconds, now);
+      updateLevelGuide();
     }
     drawEnvironment();
     drawPlatforms();
