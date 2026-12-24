@@ -217,9 +217,9 @@
   ];
 
   const symmetryShards = [
-    { network: 0, x: 270, y: 505, homeX: 270, homeY: 505, socketX: 330, socketY: 505, radius: 16, color: "#217c67", active: true, dragging: false },
+    { network: 0, x: 330, y: 505, homeX: 270, homeY: 505, socketX: 330, socketY: 505, radius: 16, color: "#217c67", active: true, dragging: false },
     { network: 1, x: 480, y: 505, homeX: 480, homeY: 505, socketX: 480, socketY: 505, radius: 16, color: "#9e1b32", active: true, dragging: false },
-    { network: 2, x: 690, y: 505, homeX: 690, homeY: 505, socketX: 630, socketY: 505, radius: 16, color: "#e7b84b", active: true, dragging: false }
+    { network: 2, x: 630, y: 505, homeX: 690, homeY: 505, socketX: 630, socketY: 505, radius: 16, color: "#e7b84b", active: true, dragging: false }
   ];
   let draggedShard = null;
   let previousFrameTime = performance.now();

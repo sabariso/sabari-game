@@ -180,6 +180,7 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  touch-action: none;
   background:
     linear-gradient(150deg, transparent 49.5%, rgba(9, 5, 26, 0.75) 50%, transparent 50.5%) 0 0 / 180px 180px,
     linear-gradient(30deg, rgba(231, 184, 75, 0.16) 12%, transparent 12.5%, transparent 87%, rgba(231, 184, 75, 0.16) 87.5%) 0 0 / 180px 180px,
