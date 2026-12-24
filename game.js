@@ -6,6 +6,7 @@
   const startButton = document.getElementById("startButton");
   const pauseButton = document.getElementById("pauseButton");
   const resumeButton = document.getElementById("resumeButton");
+  const level2Button = document.getElementById("level2Button");
   const timer = document.getElementById("timer");
   const levelGuideText = document.getElementById("levelGuideText");
   const tutorialChallenge = document.getElementById("tutorialChallenge");
@@ -242,6 +243,17 @@
   function updateLevelGuide() {
     if (!running || paused) return;
 
+    if (currentLevel === 2) {
+      if (player.x > 430 && player.x < 530) {
+        levelGuideText.textContent = "Bridge zone: activate Networks 0 and 2 to align the gold platform.";
+      } else if (player.x < 480) {
+        levelGuideText.textContent = "West lane: cross its ledges or move to the central bridge.";
+      } else {
+        levelGuideText.textContent = "East lane: the ruby ledges lead toward the bridge.";
+      }
+      return;
+    }
+
     let guidance = "Use the arrow keys to move along the cloister.";
     if (player.x > 760) {
       guidance = "Goal reached: continue toward the eastern window.";
@@ -306,13 +318,24 @@
     standingPlatform: null
   };
 
-  const platforms = [
+  let platforms = [
     { x: 95, y: 398, width: 190, height: 18, color: "#315ea8", baseX: 95, baseY: 398, network: 2, movement: null },
     { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, network: 0, movement: { axis: "x", distance: 90, cadence: 1, phase: 0.2 } },
     { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, network: 1, movement: { axis: "y", distance: 48, cadence: 2, phase: 1.4 } },
     { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, network: 0, movement: { axis: "x", distance: 55, cadence: 1, phase: 2.1 } },
     { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, network: 2, movement: null }
   ];
+  let currentLevel = 1;
+
+  const level2Platforms = [
+    { x: 70, y: 410, width: 145, height: 18, color: "#315ea8", baseX: 70, baseY: 410, network: 2, movement: null, lane: "west" },
+    { x: 245, y: 345, width: 150, height: 18, color: "#217c67", baseX: 245, baseY: 345, network: 0, movement: { axis: "x", distance: 55, cadence: 1, phase: 0.2 }, lane: "west" },
+    { x: 515, y: 410, width: 145, height: 18, color: "#9e1b32", baseX: 515, baseY: 410, network: 1, movement: { axis: "y", distance: 38, cadence: 2, phase: 1.1 }, lane: "east" },
+    { x: 720, y: 330, width: 155, height: 18, color: "#6540a3", baseX: 720, baseY: 330, network: 0, movement: { axis: "x", distance: 48, cadence: 1, phase: 2.2 }, lane: "east" },
+    { x: 390, y: 285, width: 180, height: 18, color: "#e7b84b", baseX: 390, baseY: 285, network: 2, movement: { axis: "y", distance: 42, cadence: 1, phase: 0.8 }, dualTargets: [0, 2], lane: "bridge" }
+  ];
+
+  const level1Platforms = platforms.map((platform) => ({ ...platform }));
 
   const floorY = 472;
   const floorTileWidth = 120;
@@ -396,8 +419,9 @@
       platform.previousY = platform.y;
       if (!platform.movement) continue;
 
-      const networkShard = symmetryShards.find((shard) => shard.network === platform.network);
-      const networkActive = networkShard?.active !== false;
+      const networkActive = platform.dualTargets
+        ? platform.dualTargets.every((network) => symmetryShards.find((shard) => shard.network === network)?.active)
+        : symmetryShards.find((shard) => shard.network === platform.network)?.active !== false;
       const synchronizedPhase = metronome.phase * Math.PI * 2 * platform.movement.cadence + platform.movement.phase;
       const offset = networkActive
         ? Math.sin(synchronizedPhase) * platform.movement.distance
@@ -481,6 +505,31 @@
     context.restore();
   }
 
+  function drawLevel2Lanes() {
+    if (currentLevel !== 2) return;
+
+    context.save();
+    context.setLineDash([14, 10]);
+    context.strokeStyle = "rgba(231, 184, 75, 0.62)";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(480, 390);
+    context.lineTo(480, 100);
+    context.moveTo(480, 390);
+    context.lineTo(480, 472);
+    context.stroke();
+    context.setLineDash([]);
+
+    context.fillStyle = "#fff3bd";
+    context.font = "700 10px Trebuchet MS";
+    context.textAlign = "center";
+    context.fillText("WEST LANE", 240, 110);
+    context.fillText("EAST LANE", 720, 110);
+    context.fillStyle = "#e7b84b";
+    context.fillText("DUAL-TARGET BRIDGE", 480, 252);
+    context.restore();
+  }
+
   function drawSymmetryStatus() {
     const status = detectSymmetryMisalignment();
     context.save();
@@ -545,6 +594,7 @@
 
   function drawShardNetwork() {
     context.save();
+    drawLevel2Lanes();
     drawSymmetryAxes();
     context.setLineDash([8, 8]);
     context.lineWidth = 2;
@@ -825,9 +875,11 @@
     }
   }
 
-  function startGame() {
+  function startGame(level = 1) {
     running = true;
     paused = false;
+    currentLevel = level;
+    platforms = (level === 2 ? level2Platforms : level1Platforms).map((platform) => ({ ...platform }));
     startedAt = performance.now();
     metronome.elapsed = 0;
     metronome.beat = 0;
@@ -854,6 +906,10 @@
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
     tutorialChallenge.classList.remove("is-hidden");
+    document.querySelector(".level-guide-label").textContent = `Level ${level}`;
+    levelGuideText.textContent = level === 2
+      ? "Choose west or east, then align both target networks for the bridge."
+      : "Use the arrow keys to move along the cloister.";
   }
 
   function gameLoop(now) {
@@ -890,7 +946,8 @@
     requestAnimationFrame(gameLoop);
   }
 
-  startButton.addEventListener("click", startGame);
+  startButton.addEventListener("click", () => startGame(1));
+  level2Button.addEventListener("click", () => startGame(2));
   pauseButton.addEventListener("click", () => setPaused(!paused));
   resumeButton.addEventListener("click", () => setPaused(false));
 
