@@ -27,12 +27,83 @@
   let startedAt = 0;
   let pausedAt = 0;
   let elapsedBeforePause = 0;
+  let audioContext = null;
+  let lastMetronomeBeat = -1;
+  const particles = [];
 
   function formatTime(milliseconds) {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
     const seconds = (totalSeconds % 60).toString().padStart(2, "0");
     return `${minutes}:${seconds}`;
+  }
+
+  function ensureAudio() {
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) audioContext = new AudioContextClass();
+    }
+    if (audioContext?.state === "suspended") audioContext.resume();
+  }
+
+  function playTone(frequency, duration = 0.07, volume = 0.08, type = "sine") {
+    ensureAudio();
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
+  function playEmergencyWarning() {
+    playTone(220, 0.16, 0.12, "sawtooth");
+    window.setTimeout(() => playTone(165, 0.22, 0.12, "sawtooth"), 180);
+  }
+
+  function spawnParticles(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 35 + Math.random() * 85;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 20,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
+        size: 2 + Math.random() * 4,
+        color
+      });
+    }
+  }
+
+  function updateAndDrawParticles(deltaSeconds) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const particle = particles[i];
+      particle.life -= deltaSeconds;
+      if (particle.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      particle.vy += 140 * deltaSeconds;
+      particle.x += particle.vx * deltaSeconds;
+      particle.y += particle.vy * deltaSeconds;
+      context.save();
+      context.globalAlpha = Math.min(1, particle.life / particle.maxLife);
+      context.fillStyle = particle.color;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
   }
 
   const colors = ["#315ea8", "#9e1b32", "#217c67", "#6540a3", "#e7b84b"];
@@ -424,6 +495,11 @@
         metronome.beatProgress = 0;
         metronome.beat += 1;
         metronome.beatsInSegment += 1;
+        if (metronome.beat !== lastMetronomeBeat) {
+          lastMetronomeBeat = metronome.beat;
+          playTone(metronome.beatsInSegment === 0 ? 880 : 660, 0.055, 0.045, "square");
+          spawnParticles(canvas.width / 2, 78, "#fff1aa", 3);
+        }
 
         if (metronome.beatsInSegment >= metronome.beatsPerSegment) {
           metronome.tempoAtBeat += 1;
@@ -645,7 +721,9 @@
 
       context.save();
       context.translate(shard.x, shard.y);
-      context.rotate(Math.PI / 4 + (shard.dragging ? performance.now() / 700 : 0));
+      const shardPulse = shard.active ? 1 + metronome.phase * 0.08 : 1;
+      context.scale(shardPulse, shardPulse);
+      context.rotate(Math.PI / 4 + (shard.dragging ? performance.now() / 700 : metronome.phase * 0.18));
       context.beginPath();
       context.moveTo(0, -shard.radius);
       context.lineTo(shard.radius * 0.72, 0);
@@ -665,10 +743,13 @@
   function drawPlatforms() {
     for (const platform of platforms) {
       const height = platform.height;
+      const movementPulse = Math.abs(Math.sin(metronome.phase * Math.PI * 2));
       context.save();
       context.fillStyle = platform.color;
       context.strokeStyle = "#09051a";
       context.lineWidth = 5;
+      context.shadowColor = platform.movement ? "rgba(231, 184, 75, 0.55)" : "transparent";
+      context.shadowBlur = platform.movement ? 4 + movementPulse * 10 : 0;
       context.beginPath();
       context.rect(platform.x, platform.y, platform.width, height);
       context.fill();
@@ -946,6 +1027,9 @@
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
     tutorialChallenge.classList.remove("is-hidden");
+    ensureAudio();
+    if (emergency) playEmergencyWarning();
+    lastMetronomeBeat = -1;
     updateHud();
     document.querySelector(".level-guide-label").textContent = emergency ? `Level ${level} · Emergency` : `Level ${level}`;
     levelGuideText.textContent = level === 2
@@ -987,6 +1071,7 @@
     drawSymmetryStatus();
     drawMetronome();
     drawPlayer(now);
+    updateAndDrawParticles(deltaSeconds);
     requestAnimationFrame(gameLoop);
   }
 
@@ -1006,6 +1091,9 @@
       player.velocityY = -540;
       player.grounded = false;
       player.standingPlatform = null;
+      ensureAudio();
+      playTone(330, 0.08, 0.055, "triangle");
+      spawnParticles(player.x, player.y - 8, "#fff3bd", 5);
     }
     if ((event.code === "Space" || event.code === "Enter") && running && !paused && !event.repeat) {
       player.acting = true;

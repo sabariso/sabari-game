@@ -373,6 +373,15 @@ body::before {
   box-shadow: 0 0 18px rgba(255, 110, 127, 0.35);
 }
 
+.game-stage.emergency-active canvas {
+  animation: emergency-stage-pulse 850ms ease-in-out infinite alternate;
+}
+
+@keyframes emergency-stage-pulse {
+  from { filter: saturate(1) brightness(0.96); }
+  to { filter: saturate(1.28) brightness(1.08); }
+}
+
 canvas {
   display: block;
   width: 100%;
