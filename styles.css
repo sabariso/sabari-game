@@ -400,6 +400,10 @@ body::before {
   margin-top: 8px;
 }
 
+.result-actions [hidden] {
+  display: none !important;
+}
+
 .game-stage.emergency-active canvas {
   animation: emergency-stage-pulse 850ms ease-in-out infinite alternate;
 }

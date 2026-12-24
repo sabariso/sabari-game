@@ -10,6 +10,7 @@
   const failureScreen = document.getElementById("failureScreen");
   const victoryTitle = document.getElementById("victoryTitle");
   const victoryMessage = document.getElementById("victoryMessage");
+  const nextLevelVictoryButton = document.getElementById("nextLevelVictoryButton");
   const restartVictoryButton = document.getElementById("restartVictoryButton");
   const restartFailureButton = document.getElementById("restartFailureButton");
   const levelsVictoryButton = document.getElementById("levelsVictoryButton");
@@ -1060,6 +1061,7 @@
     victoryMessage.textContent = emergencyMode
       ? "You survived the fast tempo and unstable floor."
       : "The symmetry network is stable and the route is open.";
+    nextLevelVictoryButton.hidden = emergencyMode || currentLevel !== 1;
     victoryScreen.classList.remove("is-hidden");
   }
 
@@ -1132,6 +1134,7 @@
   startButton.addEventListener("click", () => startGame(1));
   level2Button.addEventListener("click", () => startGame(2));
   emergencyButton.addEventListener("click", () => startGame(2, true));
+  nextLevelVictoryButton.addEventListener("click", () => startGame(2));
   restartVictoryButton.addEventListener("click", () => startGame(lastLevel, emergencyMode));
   restartFailureButton.addEventListener("click", () => startGame(lastLevel, emergencyMode));
   levelsVictoryButton.addEventListener("click", showLevelSelect);
@@ -1142,6 +1145,12 @@
   document.addEventListener("keydown", (event) => {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) {
       event.preventDefault();
+    }
+
+    if (event.code === "KeyR" && !event.repeat) {
+      event.preventDefault();
+      startGame(lastLevel, emergencyMode);
+      return;
     }
 
     keys.add(event.code);
