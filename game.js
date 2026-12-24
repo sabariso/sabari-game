@@ -229,6 +229,9 @@
     tempoIndex: 0,
     elapsed: 0,
     beat: 0,
+    beatProgress: 0,
+    beatsInSegment: 0,
+    beatsPerSegment: 8,
     phase: 0,
     beatDuration: 60000 / 96,
     tempoSequence: [96, 72, 120, 84, 108],
@@ -237,21 +240,37 @@
   };
 
   function updateMetronome(deltaSeconds) {
-    const completedTempoBars = Math.floor(metronome.elapsed / (metronome.beatDuration * 8));
-    if (completedTempoBars > metronome.tempoAtBeat) {
-      metronome.tempoAtBeat = completedTempoBars;
-      metronome.tempoIndex = completedTempoBars % metronome.tempoSequence.length;
-      metronome.targetBpm = metronome.tempoSequence[metronome.tempoIndex];
-      metronome.tempoLabel = metronome.targetBpm < 90 ? "Adagio" : metronome.targetBpm > 105 ? "Allegro" : "Steady";
-    }
-
     const tempoBlend = 1 - Math.pow(0.001, deltaSeconds);
     metronome.bpm += (metronome.targetBpm - metronome.bpm) * tempoBlend;
+
+    let remainingMilliseconds = deltaSeconds * 1000;
+    metronome.elapsed += remainingMilliseconds;
+
+    while (remainingMilliseconds > 0) {
+      metronome.beatDuration = 60000 / metronome.bpm;
+      const millisecondsToBeat = metronome.beatDuration - metronome.beatProgress;
+
+      if (remainingMilliseconds < millisecondsToBeat) {
+        metronome.beatProgress += remainingMilliseconds;
+        remainingMilliseconds = 0;
+      } else {
+        remainingMilliseconds -= millisecondsToBeat;
+        metronome.beatProgress = 0;
+        metronome.beat += 1;
+        metronome.beatsInSegment += 1;
+
+        if (metronome.beatsInSegment >= metronome.beatsPerSegment) {
+          metronome.tempoAtBeat += 1;
+          metronome.beatsInSegment = 0;
+          metronome.tempoIndex = metronome.tempoAtBeat % metronome.tempoSequence.length;
+          metronome.targetBpm = metronome.tempoSequence[metronome.tempoIndex];
+          metronome.tempoLabel = metronome.targetBpm < 90 ? "Adagio" : metronome.targetBpm > 105 ? "Allegro" : "Steady";
+        }
+      }
+    }
+
     metronome.beatDuration = 60000 / metronome.bpm;
-    metronome.elapsed += deltaSeconds * 1000;
-    const nextBeat = Math.floor(metronome.elapsed / metronome.beatDuration);
-    metronome.beat = nextBeat;
-    metronome.phase = (metronome.elapsed % metronome.beatDuration) / metronome.beatDuration;
+    metronome.phase = metronome.beatProgress / metronome.beatDuration;
   }
 
   function updatePlatforms() {
@@ -313,6 +332,9 @@
     context.fillStyle = "#e7b84b";
     context.font = "700 9px Trebuchet MS";
     context.fillText(metronome.tempoLabel, cx, cy + 66);
+    context.fillStyle = "rgba(255, 243, 189, 0.78)";
+    context.font = "700 8px Trebuchet MS";
+    context.fillText(`Beat ${metronome.beatsInSegment + 1}/${metronome.beatsPerSegment}`, cx, cy + 78);
   }
 
   function drawShardNetwork() {
@@ -567,6 +589,8 @@
     startedAt = performance.now();
     metronome.elapsed = 0;
     metronome.beat = 0;
+    metronome.beatProgress = 0;
+    metronome.beatsInSegment = 0;
     metronome.phase = 0;
     metronome.bpm = 96;
     metronome.targetBpm = 96;
