@@ -292,6 +292,19 @@ body::before {
     #315ea8;
 }
 
+.emergency-button {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent 45%),
+    #7f1d35;
+  border-color: #ff9aa6;
+  box-shadow: 0 0 0 3px #09051a, 0 9px 24px rgba(255, 110, 127, 0.38);
+}
+
+.emergency-active .level-guide {
+  border-left-color: #ff6e7f;
+  box-shadow: 0 0 18px rgba(255, 110, 127, 0.35);
+}
+
 canvas {
   display: block;
   width: 100%;

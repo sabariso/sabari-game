@@ -7,6 +7,7 @@
   const pauseButton = document.getElementById("pauseButton");
   const resumeButton = document.getElementById("resumeButton");
   const level2Button = document.getElementById("level2Button");
+  const emergencyButton = document.getElementById("emergencyButton");
   const timer = document.getElementById("timer");
   const levelGuideText = document.getElementById("levelGuideText");
   const tutorialChallenge = document.getElementById("tutorialChallenge");
@@ -192,7 +193,8 @@
       if (tile.crumbled) continue;
 
       const warnedFor = tile.steppedAt !== null ? activeTime - tile.steppedAt : 0;
-      const warning = tile.steppedAt !== null ? Math.min(1, Math.max(0, warnedFor / 2000)) : 0;
+      const crumbleTime = emergencyMode ? 1100 : 2000;
+      const warning = tile.steppedAt !== null ? Math.min(1, Math.max(0, warnedFor / crumbleTime)) : 0;
       context.save();
       context.fillStyle = warning > 0.72 ? "#70404a" : "#29213d";
       context.strokeStyle = "#d2a948";
@@ -244,6 +246,10 @@
     if (!running || paused) return;
 
     if (currentLevel === 2) {
+      if (emergencyMode) {
+        levelGuideText.textContent = "Emergency: 4-beat shifts, 1.1-second floor tiles, tight shard alignment.";
+        return;
+      }
       if (player.x > 430 && player.x < 530) {
         levelGuideText.textContent = "Bridge zone: activate Networks 0 and 2 to align the gold platform.";
       } else if (player.x < 480) {
@@ -360,6 +366,7 @@
   ];
   let draggedShard = null;
   let previousFrameTime = performance.now();
+  let emergencyMode = false;
   beatDots.innerHTML = Array.from({ length: 8 }, (_, index) =>
     `<span class="beat-dot" data-beat="${index}" aria-hidden="true"></span>`
   ).join("");
@@ -403,7 +410,9 @@
           metronome.tempoAtBeat += 1;
           metronome.beatsInSegment = 0;
           metronome.tempoIndex = metronome.tempoAtBeat % metronome.tempoSequence.length;
-          metronome.targetBpm = metronome.tempoSequence[metronome.tempoIndex];
+          metronome.targetBpm = emergencyMode
+            ? [132, 156, 144, 168, 120][metronome.tempoIndex]
+            : metronome.tempoSequence[metronome.tempoIndex];
           metronome.tempoLabel = metronome.targetBpm < 90 ? "Adagio" : metronome.targetBpm > 105 ? "Allegro" : "Steady";
         }
       }
@@ -447,7 +456,7 @@
         axis: symmetryAxes.vertical,
         offset,
         score,
-        aligned: Math.abs(offset) <= 50
+        aligned: Math.abs(offset) <= (emergencyMode ? 28 : 50)
       };
     }
 
@@ -458,7 +467,7 @@
       axis: symmetryAxes.horizontal,
       offset,
       score,
-      aligned: Math.abs(offset) <= 25
+      aligned: Math.abs(offset) <= (emergencyMode ? 14 : 25)
     };
   }
 
@@ -715,8 +724,9 @@
 
   function updateFloorTiles(now) {
     const elapsed = activeGameTime(now);
+    const crumbleTime = emergencyMode ? 1100 : 2000;
     for (const tile of floorTiles) {
-      if (!tile.crumbled && tile.steppedAt !== null && elapsed - tile.steppedAt >= 2000) {
+      if (!tile.crumbled && tile.steppedAt !== null && elapsed - tile.steppedAt >= crumbleTime) {
         tile.crumbled = true;
       }
     }
@@ -875,10 +885,12 @@
     }
   }
 
-  function startGame(level = 1) {
+  function startGame(level = 1, emergency = false) {
     running = true;
     paused = false;
     currentLevel = level;
+    emergencyMode = emergency;
+    document.querySelector(".game-stage").classList.toggle("emergency-active", emergency);
     platforms = (level === 2 ? level2Platforms : level1Platforms).map((platform) => ({ ...platform }));
     startedAt = performance.now();
     metronome.elapsed = 0;
@@ -891,6 +903,15 @@
     metronome.tempoIndex = 0;
     metronome.tempoAtBeat = 0;
     metronome.tempoLabel = "Steady";
+    metronome.beatsPerSegment = emergency ? 4 : 8;
+    beatDots.innerHTML = Array.from({ length: metronome.beatsPerSegment }, (_, index) =>
+      `<span class="beat-dot" data-beat="${index}" aria-hidden="true"></span>`
+    ).join("");
+    beatDots.style.gridTemplateColumns = `repeat(${metronome.beatsPerSegment}, 1fr)`;
+    if (emergency) {
+      metronome.bpm = 132;
+      metronome.targetBpm = 132;
+    }
     metronome.beatDuration = 60000 / metronome.bpm;
     player.x = canvas.width / 2;
     player.y = floorY;
@@ -906,9 +927,11 @@
     startScreen.classList.add("is-hidden");
     pauseScreen.classList.add("is-hidden");
     tutorialChallenge.classList.remove("is-hidden");
-    document.querySelector(".level-guide-label").textContent = `Level ${level}`;
+    document.querySelector(".level-guide-label").textContent = emergency ? `Level ${level} · Emergency` : `Level ${level}`;
     levelGuideText.textContent = level === 2
-      ? "Choose west or east, then align both target networks for the bridge."
+      ? emergency
+        ? "Emergency: align both networks within tighter tolerances and keep moving."
+        : "Choose west or east, then align both target networks for the bridge."
       : "Use the arrow keys to move along the cloister.";
   }
 
@@ -948,6 +971,7 @@
 
   startButton.addEventListener("click", () => startGame(1));
   level2Button.addEventListener("click", () => startGame(2));
+  emergencyButton.addEventListener("click", () => startGame(2, true));
   pauseButton.addEventListener("click", () => setPaused(!paused));
   resumeButton.addEventListener("click", () => setPaused(false));
 
