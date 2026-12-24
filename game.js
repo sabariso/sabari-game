@@ -77,6 +77,8 @@
   }
 
   function spawnParticles(x, y, color, count = 8) {
+    const availableSlots = Math.max(0, 240 - particles.length);
+    count = Math.min(count, availableSlots);
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 35 + Math.random() * 85;
@@ -506,7 +508,7 @@
         metronome.beatsInSegment += 1;
         if (metronome.beat !== lastMetronomeBeat) {
           lastMetronomeBeat = metronome.beat;
-          playTone(metronome.beatsInSegment === 0 ? 880 : 660, 0.055, 0.045, "square");
+          playTone(metronome.beatsInSegment === 1 ? 880 : 660, 0.055, 0.045, "square");
           spawnParticles(canvas.width / 2, 78, "#fff1aa", 3);
         }
 
