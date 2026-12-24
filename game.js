@@ -216,6 +216,11 @@
     { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, network: 2, movement: null }
   ];
 
+  const symmetryAxes = {
+    vertical: { id: "vertical", x: canvas.width / 2, label: "Vertical axis" },
+    horizontal: { id: "horizontal", y: 270, label: "Horizontal axis" }
+  };
+
   const symmetryShards = [
     { network: 0, x: 330, y: 505, homeX: 270, homeY: 505, socketX: 330, socketY: 505, radius: 16, color: "#217c67", active: true, dragging: false },
     { network: 1, x: 480, y: 505, homeX: 480, homeY: 505, socketX: 480, socketY: 505, radius: 16, color: "#9e1b32", active: true, dragging: false },
@@ -293,6 +298,95 @@
     }
   }
 
+  function calculatePlatformAlignment(platform) {
+    if (!platform.movement) {
+      return { axis: null, offset: 0, score: 100, aligned: true };
+    }
+
+    if (platform.movement.axis === "x") {
+      const centerX = platform.x + platform.width / 2;
+      const offset = centerX - symmetryAxes.vertical.x;
+      const score = Math.max(0, 100 - Math.abs(offset) / 2);
+      return {
+        axis: symmetryAxes.vertical,
+        offset,
+        score,
+        aligned: Math.abs(offset) <= 50
+      };
+    }
+
+    const centerY = platform.y + platform.height / 2;
+    const offset = centerY - symmetryAxes.horizontal.y;
+    const score = Math.max(0, 100 - Math.abs(offset) * 2);
+    return {
+      axis: symmetryAxes.horizontal,
+      offset,
+      score,
+      aligned: Math.abs(offset) <= 25
+    };
+  }
+
+  function detectSymmetryMisalignment() {
+    let misalignedPlatforms = 0;
+    let inactiveNetworks = 0;
+
+    for (const platform of platforms) {
+      const alignment = calculatePlatformAlignment(platform);
+      platform.alignment = alignment;
+      if (!alignment.aligned) misalignedPlatforms += 1;
+
+      const networkShard = symmetryShards.find((shard) => shard.network === platform.network);
+      if (!networkShard?.active) platform.networkMisaligned = true;
+      else platform.networkMisaligned = false;
+    }
+
+    for (const shard of symmetryShards) {
+      if (!shard.active) inactiveNetworks += 1;
+    }
+
+    const misaligned = misalignedPlatforms > 0 || inactiveNetworks > 0;
+    return { misaligned, misalignedPlatforms, inactiveNetworks };
+  }
+
+  function drawSymmetryAxes() {
+    context.save();
+    context.setLineDash([10, 12]);
+    context.lineWidth = 2;
+    context.strokeStyle = "rgba(231, 184, 75, 0.28)";
+    context.beginPath();
+    context.moveTo(symmetryAxes.vertical.x, 0);
+    context.lineTo(symmetryAxes.vertical.x, canvas.height);
+    context.moveTo(0, symmetryAxes.horizontal.y);
+    context.lineTo(canvas.width, symmetryAxes.horizontal.y);
+    context.stroke();
+    context.setLineDash([]);
+
+    context.fillStyle = "rgba(255, 243, 189, 0.72)";
+    context.font = "700 9px Trebuchet MS";
+    context.textAlign = "left";
+    context.fillText("V AXIS", symmetryAxes.vertical.x + 8, 88);
+    context.fillText("H AXIS", 8, symmetryAxes.horizontal.y - 8);
+    context.restore();
+  }
+
+  function drawSymmetryStatus() {
+    const status = detectSymmetryMisalignment();
+    context.save();
+    context.fillStyle = "rgba(9, 5, 26, 0.82)";
+    context.strokeStyle = status.misaligned ? "#ff6e7f" : "#55d6a8";
+    context.lineWidth = 2;
+    context.fillRect(12, 82, 180, 46);
+    context.strokeRect(12, 82, 180, 46);
+    context.fillStyle = status.misaligned ? "#ff9aa6" : "#91ecc9";
+    context.font = "700 11px Trebuchet MS";
+    context.textAlign = "left";
+    context.fillText(status.misaligned ? "SYMMETRY MISALIGNED" : "SYMMETRY ALIGNED", 22, 101);
+    context.fillStyle = "#fff3bd";
+    context.font = "700 9px Trebuchet MS";
+    context.fillText(`${status.misalignedPlatforms} platform(s) / ${status.inactiveNetworks} inactive`, 22, 118);
+    context.restore();
+  }
+
   function drawMetronome() {
     const cx = 885;
     const cy = 58;
@@ -339,6 +433,7 @@
 
   function drawShardNetwork() {
     context.save();
+    drawSymmetryAxes();
     context.setLineDash([8, 8]);
     context.lineWidth = 2;
     context.strokeStyle = "rgba(231, 184, 75, 0.32)";
@@ -629,6 +724,7 @@
     drawEnvironment();
     drawPlatforms();
     drawShardNetwork();
+    drawSymmetryStatus();
     drawMetronome();
     drawPlayer(now);
     requestAnimationFrame(gameLoop);
