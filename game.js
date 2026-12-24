@@ -225,13 +225,29 @@
   let previousFrameTime = performance.now();
   const metronome = {
     bpm: 96,
+    targetBpm: 96,
+    tempoIndex: 0,
     elapsed: 0,
     beat: 0,
     phase: 0,
-    beatDuration: 60000 / 96
+    beatDuration: 60000 / 96,
+    tempoSequence: [96, 72, 120, 84, 108],
+    tempoAtBeat: 0,
+    tempoLabel: "Steady"
   };
 
   function updateMetronome(deltaSeconds) {
+    const completedTempoBars = Math.floor(metronome.elapsed / (metronome.beatDuration * 8));
+    if (completedTempoBars > metronome.tempoAtBeat) {
+      metronome.tempoAtBeat = completedTempoBars;
+      metronome.tempoIndex = completedTempoBars % metronome.tempoSequence.length;
+      metronome.targetBpm = metronome.tempoSequence[metronome.tempoIndex];
+      metronome.tempoLabel = metronome.targetBpm < 90 ? "Adagio" : metronome.targetBpm > 105 ? "Allegro" : "Steady";
+    }
+
+    const tempoBlend = 1 - Math.pow(0.001, deltaSeconds);
+    metronome.bpm += (metronome.targetBpm - metronome.bpm) * tempoBlend;
+    metronome.beatDuration = 60000 / metronome.bpm;
     metronome.elapsed += deltaSeconds * 1000;
     const nextBeat = Math.floor(metronome.elapsed / metronome.beatDuration);
     metronome.beat = nextBeat;
@@ -293,7 +309,10 @@
     context.fillStyle = "#fff3bd";
     context.font = "700 12px Trebuchet MS";
     context.textAlign = "center";
-    context.fillText(`${metronome.bpm} BPM`, cx, cy + 52);
+    context.fillText(`${Math.round(metronome.bpm)} BPM`, cx, cy + 52);
+    context.fillStyle = "#e7b84b";
+    context.font = "700 9px Trebuchet MS";
+    context.fillText(metronome.tempoLabel, cx, cy + 66);
   }
 
   function drawShardNetwork() {
@@ -549,6 +568,12 @@
     metronome.elapsed = 0;
     metronome.beat = 0;
     metronome.phase = 0;
+    metronome.bpm = 96;
+    metronome.targetBpm = 96;
+    metronome.tempoIndex = 0;
+    metronome.tempoAtBeat = 0;
+    metronome.tempoLabel = "Steady";
+    metronome.beatDuration = 60000 / metronome.bpm;
     elapsedBeforePause = 0;
     previousFrameTime = performance.now();
     startScreen.classList.add("is-hidden");
@@ -668,6 +693,51 @@
 
   canvas.addEventListener("pointerup", releaseShard);
   canvas.addEventListener("pointercancel", releaseShard);
+
+  const shardSliders = [...document.querySelectorAll(".shard-control input[type='range'][data-shard]")];
+
+  function syncShardSlider(shard, index) {
+    const slider = shardSliders[index];
+    if (slider) slider.value = String(Math.round(shard.x));
+  }
+
+  shardSliders.forEach((slider) => {
+    const index = Number(slider.dataset.shard);
+    const shard = symmetryShards[index];
+    if (!shard) return;
+
+    slider.addEventListener("input", () => {
+      shard.x = Number(slider.value);
+      shard.y = shard.socketY;
+      updateShardState(shard);
+
+      if (Math.abs(shard.x - shard.socketX) <= 42) {
+        shard.x = shard.socketX;
+        shard.active = true;
+      }
+      if (!shard.active) {
+        shard.y = shard.socketY;
+      }
+    });
+
+    slider.addEventListener("change", () => {
+      updateShardState(shard);
+      if (!shard.active) {
+        shard.x = shard.homeX;
+        shard.y = shard.homeY;
+        updateShardState(shard);
+      } else {
+        shard.x = shard.socketX;
+        shard.y = shard.socketY;
+        shard.active = true;
+      }
+      syncShardSlider(shard, index);
+    });
+  });
+
+  setInterval(() => {
+    symmetryShards.forEach((shard, index) => syncShardSlider(shard, index));
+  }, 100);
 
   drawEnvironment();
   drawPlayer(performance.now());
