@@ -202,9 +202,133 @@
     direction: 1,
     moving: false,
     acting: false,
-    actionTime: 0
+    actionTime: 0,
+    velocityY: 0,
+    grounded: true,
+    standingPlatform: null
   };
+
+  const platforms = [
+    { x: 95, y: 398, width: 190, height: 18, color: "#315ea8", baseX: 95, baseY: 398, movement: null },
+    { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, movement: { axis: "x", distance: 90, speed: 0.0012, phase: 0.2 } },
+    { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, movement: { axis: "y", distance: 48, speed: 0.001, phase: 1.4 } },
+    { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, movement: { axis: "x", distance: 55, speed: 0.0015, phase: 2.1 } },
+    { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, movement: null }
+  ];
   let previousFrameTime = performance.now();
+
+  function updatePlatforms(now) {
+    for (const platform of platforms) {
+      platform.previousX = platform.x;
+      platform.previousY = platform.y;
+      if (!platform.movement) continue;
+
+      const offset = Math.sin(now * platform.movement.speed + platform.movement.phase) * platform.movement.distance;
+      if (platform.movement.axis === "x") {
+        platform.x = platform.baseX + offset;
+      } else {
+        platform.y = platform.baseY + offset;
+      }
+    }
+  }
+
+  function drawPlatforms() {
+    for (const platform of platforms) {
+      const height = platform.height;
+      context.save();
+      context.fillStyle = platform.color;
+      context.strokeStyle = "#09051a";
+      context.lineWidth = 5;
+      context.beginPath();
+      context.rect(platform.x, platform.y, platform.width, height);
+      context.fill();
+      context.stroke();
+
+      context.globalAlpha = 0.28;
+      context.fillStyle = "#fff4c2";
+      for (let x = platform.x + 12; x < platform.x + platform.width; x += 32) {
+        context.beginPath();
+        context.moveTo(x, platform.y + 2);
+        context.lineTo(x + 18, platform.y + 2);
+        context.lineTo(x + 10, platform.y + height - 3);
+        context.closePath();
+        context.fill();
+      }
+      context.restore();
+    }
+  }
+
+  function resolvePlatformCollisions(previousY, previousX) {
+    const playerLeft = player.x - player.width / 2;
+    const playerRight = player.x + player.width / 2;
+    const playerTop = player.y - player.height;
+    const playerBottom = player.y;
+
+    for (const platform of platforms) {
+      const platformRight = platform.x + platform.width;
+      const platformBottom = platform.y + platform.height;
+      const overlapsX = playerRight > platform.x && playerLeft < platformRight;
+      const overlapsY = playerBottom > platform.y && playerTop < platformBottom;
+
+      if (!overlapsX || !overlapsY) continue;
+
+      const previousBottom = previousY;
+      const previousTop = previousY - player.height;
+
+      if (player.velocityY >= 0 && previousBottom <= platform.y + 2) {
+        player.y = platform.y;
+        player.velocityY = 0;
+        player.grounded = true;
+        player.standingPlatform = platform;
+        continue;
+      }
+
+      if (player.velocityY < 0 && previousTop >= platformBottom - 2) {
+        player.y = platformBottom + player.height;
+        player.velocityY = 0;
+        continue;
+      }
+
+      if (previousX + player.width / 2 <= platform.x) {
+        player.x = platform.x - player.width / 2;
+      } else if (previousX - player.width / 2 >= platformRight) {
+        player.x = platformRight + player.width / 2;
+      }
+    }
+  }
+
+  function updatePlayerPhysics(deltaSeconds, now) {
+    const previousY = player.y;
+    const previousX = player.x;
+
+    if (player.standingPlatform) {
+      const platform = player.standingPlatform;
+      if (platform.movement?.axis === "x") {
+        player.x += platform.x - (platform.previousX ?? platform.x);
+      }
+      if (player.y > platform.y + 1 || player.x + player.width / 2 <= platform.x || player.x - player.width / 2 >= platform.x + platform.width) {
+        player.standingPlatform = null;
+        player.grounded = false;
+      }
+    }
+
+    player.velocityY += 1100 * deltaSeconds;
+    player.y += player.velocityY * deltaSeconds;
+    player.grounded = false;
+
+    if (player.y >= 472) {
+      player.y = 472;
+      player.velocityY = 0;
+      player.grounded = true;
+      player.standingPlatform = null;
+    }
+
+    resolvePlatformCollisions(previousY, previousX);
+
+    if (player.acting && now >= player.actionTime) {
+      player.acting = false;
+    }
+  }
 
   function drawPlayer(now) {
     const walkPhase = player.moving ? Math.sin(now / 85) : 0;
@@ -329,6 +453,7 @@
     previousFrameTime = now;
 
     if (running && !paused) {
+      updatePlatforms(now);
       timer.textContent = formatTime(now - startedAt - elapsedBeforePause);
 
       const left = keys.has("ArrowLeft") || keys.has("KeyA");
@@ -342,11 +467,10 @@
         player.x = Math.max(player.width / 2 + 18, Math.min(canvas.width - player.width / 2 - 18, player.x));
       }
 
-      if (player.acting && now >= player.actionTime) {
-        player.acting = false;
-      }
+      updatePlayerPhysics(deltaSeconds, now);
     }
     drawEnvironment();
+    drawPlatforms();
     drawPlayer(now);
     requestAnimationFrame(gameLoop);
   }
@@ -361,6 +485,11 @@
     }
 
     keys.add(event.code);
+    if ((event.code === "ArrowUp" || event.code === "KeyW" || event.code === "Space") && running && !paused && !event.repeat && player.grounded) {
+      player.velocityY = -540;
+      player.grounded = false;
+      player.standingPlatform = null;
+    }
     if ((event.code === "Space" || event.code === "Enter") && running && !paused && !event.repeat) {
       player.acting = true;
       player.actionTime = performance.now() + 260;
