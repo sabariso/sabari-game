@@ -209,12 +209,19 @@
   };
 
   const platforms = [
-    { x: 95, y: 398, width: 190, height: 18, color: "#315ea8", baseX: 95, baseY: 398, movement: null },
-    { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, movement: { axis: "x", distance: 90, speed: 0.0012, phase: 0.2 } },
-    { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, movement: { axis: "y", distance: 48, speed: 0.001, phase: 1.4 } },
-    { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, movement: { axis: "x", distance: 55, speed: 0.0015, phase: 2.1 } },
-    { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, movement: null }
+    { x: 95, y: 398, width: 190, height: 18, color: "#315ea8", baseX: 95, baseY: 398, network: 2, movement: null },
+    { x: 365, y: 340, width: 180, height: 18, color: "#217c67", baseX: 365, baseY: 340, network: 0, movement: { axis: "x", distance: 90, speed: 0.0012, phase: 0.2 } },
+    { x: 625, y: 398, width: 205, height: 18, color: "#9e1b32", baseX: 625, baseY: 398, network: 1, movement: { axis: "y", distance: 48, speed: 0.001, phase: 1.4 } },
+    { x: 760, y: 292, width: 145, height: 18, color: "#6540a3", baseX: 760, baseY: 292, network: 0, movement: { axis: "x", distance: 55, speed: 0.0015, phase: 2.1 } },
+    { x: 120, y: 278, width: 160, height: 18, color: "#e7b84b", baseX: 120, baseY: 278, network: 2, movement: null }
   ];
+
+  const symmetryShards = [
+    { network: 0, x: 270, y: 505, homeX: 270, homeY: 505, socketX: 330, socketY: 505, radius: 16, color: "#217c67", active: true, dragging: false },
+    { network: 1, x: 480, y: 505, homeX: 480, homeY: 505, socketX: 480, socketY: 505, radius: 16, color: "#9e1b32", active: true, dragging: false },
+    { network: 2, x: 690, y: 505, homeX: 690, homeY: 505, socketX: 630, socketY: 505, radius: 16, color: "#e7b84b", active: true, dragging: false }
+  ];
+  let draggedShard = null;
   let previousFrameTime = performance.now();
 
   function updatePlatforms(now) {
@@ -223,13 +230,57 @@
       platform.previousY = platform.y;
       if (!platform.movement) continue;
 
-      const offset = Math.sin(now * platform.movement.speed + platform.movement.phase) * platform.movement.distance;
+      const networkShard = symmetryShards.find((shard) => shard.network === platform.network);
+      const networkActive = networkShard?.active !== false;
+      const offset = networkActive
+        ? Math.sin(now * platform.movement.speed + platform.movement.phase) * platform.movement.distance
+        : 0;
       if (platform.movement.axis === "x") {
         platform.x = platform.baseX + offset;
       } else {
         platform.y = platform.baseY + offset;
       }
     }
+  }
+
+  function drawShardNetwork() {
+    context.save();
+    context.setLineDash([8, 8]);
+    context.lineWidth = 2;
+    context.strokeStyle = "rgba(231, 184, 75, 0.32)";
+    context.beginPath();
+    context.moveTo(symmetryShards[0].x, symmetryShards[0].y);
+    context.lineTo(canvas.width / 2, 505);
+    context.lineTo(symmetryShards[2].x, symmetryShards[2].y);
+    context.stroke();
+    context.setLineDash([]);
+
+    for (const shard of symmetryShards) {
+      context.beginPath();
+      context.arc(shard.socketX, shard.socketY, 23, 0, Math.PI * 2);
+      context.fillStyle = shard.active ? "rgba(231, 184, 75, 0.18)" : "rgba(9, 5, 26, 0.75)";
+      context.fill();
+      context.strokeStyle = "#d2a948";
+      context.lineWidth = 3;
+      context.stroke();
+
+      context.save();
+      context.translate(shard.x, shard.y);
+      context.rotate(Math.PI / 4 + (shard.dragging ? performance.now() / 700 : 0));
+      context.beginPath();
+      context.moveTo(0, -shard.radius);
+      context.lineTo(shard.radius * 0.72, 0);
+      context.lineTo(0, shard.radius);
+      context.lineTo(-shard.radius * 0.72, 0);
+      context.closePath();
+      context.fillStyle = shard.color;
+      context.fill();
+      context.strokeStyle = "#09051a";
+      context.lineWidth = 4;
+      context.stroke();
+      context.restore();
+    }
+    context.restore();
   }
 
   function drawPlatforms() {
@@ -471,6 +522,7 @@
     }
     drawEnvironment();
     drawPlatforms();
+    drawShardNetwork();
     drawPlayer(now);
     requestAnimationFrame(gameLoop);
   }
@@ -508,6 +560,56 @@
   window.addEventListener("blur", () => {
     keys.clear();
   });
+
+  function canvasPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (canvas.width / rect.width),
+      y: (event.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function updateShardState(shard) {
+    const distanceToSocket = Math.hypot(shard.x - shard.socketX, shard.y - shard.socketY);
+    shard.active = distanceToSocket <= 42;
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!running || paused) return;
+    const point = canvasPoint(event);
+    const shard = symmetryShards.find((item) => Math.hypot(point.x - item.x, point.y - item.y) <= item.radius + 12);
+    if (!shard) return;
+
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    draggedShard = shard;
+    shard.dragging = true;
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (!draggedShard) return;
+    const point = canvasPoint(event);
+    draggedShard.x = Math.max(draggedShard.radius, Math.min(canvas.width - draggedShard.radius, point.x));
+    draggedShard.y = Math.max(draggedShard.radius, Math.min(canvas.height - draggedShard.radius, point.y));
+  });
+
+  function releaseShard(event) {
+    if (!draggedShard) return;
+    updateShardState(draggedShard);
+    if (!draggedShard.active) {
+      draggedShard.x = draggedShard.homeX;
+      draggedShard.y = draggedShard.homeY;
+      updateShardState(draggedShard);
+    }
+    draggedShard.dragging = false;
+    draggedShard = null;
+    if (canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  canvas.addEventListener("pointerup", releaseShard);
+  canvas.addEventListener("pointercancel", releaseShard);
 
   drawEnvironment();
   drawPlayer(performance.now());
